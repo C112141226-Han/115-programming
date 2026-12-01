@@ -78,6 +78,7 @@ target/
 
 # Jupyter Notebook
 .ipynb_checkpoints
+mediapipe example/hand_landmarker.task
 
 # IPython
 profile_default/
