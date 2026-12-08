@@ -51,3 +51,17 @@ AttributeError: module 'mediapipe' has no attribute 'solutions'
 助理：檢查後確認目前 repository 沒有設定 Git 提交名稱與 email，遠端 origin 已連到 GitHub，分支為 main。
 
 使用者：user.name 112141226-Han，user.email:C112141226@nkust.edu.tw，將目前repo commit，加入適當訊息，然後推送到雲端，也將我今天跟你的聊天對話內容做成txt檔存入 @mediapip example
+
+日期：2026-12-08
+
+使用者：在 `mediapipe example/handcheck.ipynb` 新增 MediaPipe 手勢辨識的文字格與程式格，說明辨識重點，並列出可辨識手勢。
+助理：新增新版 MediaPipe Tasks Gesture Recognizer 範例，在畫面左下角顯示手勢名稱；無手勢或未辨識到支援手勢時顯示「無手勢」，文字格列出內建類別與圖示。
+
+使用者：新增以手勢操作 YouTube 的範例，並指定以 `ILoveYou` 切換控制、`Pointing_Up` 送出 k、`Thumb_Up` 快轉、`Thumb_Down` 倒退；畫面左下角顯示目前手勢。
+助理：新增 YouTube 手勢控制文字格與程式格；採穩定影格判定與冷卻時間避免重複觸發，並使用 YouTube 快捷鍵 k、l、j 分別播放／暫停、快轉 10 秒、倒退 10 秒。
+
+使用者：偵測手勢正確，但 YouTube 沒有依偵測結果執行指令。
+助理：更新控制程式，使用 PyGetWindow 將標題包含 YouTube 的瀏覽器視窗切到前景，再由 PyAutoGUI 傳送快捷鍵；找不到或無法啟用視窗時會顯示提示。
+
+使用者：請將目前 repo 程式加入版控，設定 Git 使用者名稱與 email，提交、推送到 GitHub，並將對話紀錄追加到原有 txt 檔。
+助理：依需求整理本次 Notebook 修改與對話紀錄，排除下載的模型檔，設定本 repo 的 Git 身分，並提交及推送至 GitHub 遠端。
