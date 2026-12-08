@@ -80,6 +80,8 @@ target/
 .ipynb_checkpoints
 mediapipe example/hand_landmarker.task
 mediapipe example/gesture_recognizer.task
+mediapipe example/pose_landmarker_lite.task
+mediapipe example/pose_landmarker_lite.task.download
 
 # IPython
 profile_default/
