@@ -1,4 +1,4 @@
-"""v3：17 個核心關節正規化座標 + 8 大關節夾角特徵 + 左右鏡像翻轉比對。"""
+"""v4：17 核心關節正規化座標 + 8 大關節夾角 + 12 組肢體單位向量 + 左右鏡像 + L1 曼哈頓距離。"""
 import csv
 import os
 from functools import lru_cache
@@ -14,8 +14,7 @@ HERE = Path(__file__).resolve().parent
 BODY_IDX = [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32]
 FLIP_ORDER = [0, 2, 1, 4, 3, 6, 5, 8, 7, 10, 9, 12, 11, 14, 13, 16, 15]
 
-# 8 個主要關節夾角 (起點, 頂點, 終點)，使用在 BODY_IDX 中的索引
-# 0:鼻, 1:左肩, 2:右肩, 3:左肘, 4:右肘, 5:左腕, 6:右腕, 7:左髖, 8:右髖, 9:左膝, 10:右膝, 11:左踝, 12:右踝
+# 8 個主要關節夾角 (起點, 頂點, 終點)
 ANGLE_TRIPLETS = [
     (1, 3, 5),   # 左手肘
     (2, 4, 6),   # 右手肘
@@ -25,6 +24,16 @@ ANGLE_TRIPLETS = [
     (2, 8, 10),  # 右髖關節
     (7, 9, 11),  # 左膝蓋
     (8, 10, 12), # 右膝蓋
+]
+
+# 12 組主要肢體連線 (起點, 終點)，用於計算單位方向向量
+BONE_PAIRS = [
+    (1, 3), (3, 5),   # 左上臂、左前臂
+    (2, 4), (4, 6),   # 右上臂、右前臂
+    (7, 9), (9, 11),  # 左大腿、左小腿
+    (8, 10), (10, 12),# 右大腿、右小腿
+    (1, 7), (2, 8),   # 左側軀幹、右側軀幹
+    (1, 2), (7, 8),   # 肩線、髖線
 ]
 
 
@@ -41,19 +50,29 @@ def detector():
 
 
 def compute_angles(body):
-    """計算 8 個主要關節的夾角（以弧度表示並縮放權重）。"""
+    """計算 8 個主要關節的夾角（正規化至 [0, 1]）。"""
     angles = []
     for a, b, c in ANGLE_TRIPLETS:
         v1 = body[a] - body[b]
         v2 = body[c] - body[b]
         denom = (np.linalg.norm(v1) * np.linalg.norm(v2)) + 1e-8
         cos_val = np.clip(np.dot(v1, v2) / denom, -1.0, 1.0)
-        angles.append(np.arccos(cos_val) / np.pi)  # 正規化到 [0, 1]
+        angles.append(np.arccos(cos_val) / np.pi)
     return np.array(angles, dtype=np.float32) * 0.35
 
 
+def compute_bone_vectors(body):
+    """計算 12 組肢體的單位方向向量，消除身材比例差異。"""
+    bones = []
+    for a, b in BONE_PAIRS:
+        vec = body[b] - body[a]
+        norm = np.linalg.norm(vec) + 1e-8
+        bones.append(vec / norm)
+    return np.concatenate(bones).astype(np.float32) * 0.20
+
+
 def extract_features(vector, flip=False):
-    """結合 17 點正規化座標與 8 個關節夾角，支援左右鏡像翻轉。"""
+    """結合 17 點正規化座標、8 大關節夾角與 12 組肢體方向向量。"""
     pts = np.asarray(vector, dtype=np.float32).reshape(33, 2)
     hip_center = (pts[23] + pts[24]) / 2.0
     body = pts[BODY_IDX] - hip_center
@@ -64,7 +83,8 @@ def extract_features(vector, flip=False):
     scale = np.linalg.norm(body) + 1e-8
     body_norm = body / scale
     angles = compute_angles(body_norm)
-    return np.concatenate([body_norm.flatten(), angles])
+    bones = compute_bone_vectors(body_norm)
+    return np.concatenate([body_norm.flatten(), angles, bones])
 
 
 def get_pose(image_path):
@@ -106,8 +126,9 @@ def query(image_path, feature_path):
     if not names:
         return []
 
-    dist_orig = np.linalg.norm(vectors - target_orig, axis=1)
-    dist_flip = np.linalg.norm(vectors - target_flip, axis=1)
+    # 改用 L1 曼哈頓距離，降低單一遮擋關節的雜訊影響
+    dist_orig = np.sum(np.abs(vectors - target_orig), axis=1)
+    dist_flip = np.sum(np.abs(vectors - target_flip), axis=1)
     distances = np.minimum(dist_orig, dist_flip)
 
     nearest = np.argsort(distances)[:45]
