@@ -1,0 +1,10 @@
+[project]
+name = "poserank-starter"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "mediapipe==1.0.1",
+    "numpy==2.5.3",
+    "pillow==12.3.0",
+    "streamlit>=1.69.0",
+]
